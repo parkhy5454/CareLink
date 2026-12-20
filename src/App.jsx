@@ -4,6 +4,7 @@ import Home from './screens/Home.jsx'
 import MyInfo from './screens/MyInfo.jsx'
 import PrescriptionOCR from './screens/PrescriptionOCR.jsx'
 import PharmacyStatus from './screens/PharmacyStatus.jsx'
+import BookingStatus from './screens/BookingStatus.jsx'
 import VideoVisit from './screens/VideoVisit.jsx'
 import TabBar from './components/TabBar.jsx'
 import { api, getToken, setToken, clearToken } from './api.js'
@@ -18,8 +19,11 @@ const OAUTH_ERROR_MESSAGES = {
 }
 
 // 3단계: 전화번호/이메일/구글/카카오/네이버 로그인 + 실제 병원·약국 데이터 연동
+// 하단 탭바가 보이는 화면들
+const TAB_SCREENS = ['home', 'bookings', 'telemedicine', 'status', 'myinfo']
+
 export default function App() {
-  const [screen, setScreen] = useState('loading') // loading | onboarding | home | telemedicine | myinfo | ocr | status | video
+  const [screen, setScreen] = useState('loading') // loading | onboarding | home | bookings | telemedicine | myinfo | ocr | status | video
   const [user, setUser] = useState(null)
   const [booking, setBooking] = useState(null)
   const [authNotice, setAuthNotice] = useState('')
@@ -96,7 +100,21 @@ export default function App() {
           />
         )}
         {screen === 'myinfo' && <MyInfo user={user} onLoggedOut={handleLogout} />}
-        {(screen === 'home' || screen === 'telemedicine' || screen === 'myinfo') && (
+        {screen === 'bookings' && (
+          <BookingStatus
+            booking={booking}
+            onBookingChange={setBooking}
+            onGotoVideo={() => setScreen('video')}
+            onGotoOCR={() => setScreen('ocr')}
+            onGotoStatus={() => setScreen('status')}
+            onGotoHome={() => setScreen('home')}
+            onGotoTelemedicine={() => setScreen('telemedicine')}
+          />
+        )}
+        {screen === 'status' && (
+          <PharmacyStatus onHome={() => setScreen('home')} onGotoOCR={() => setScreen('ocr')} />
+        )}
+        {TAB_SCREENS.includes(screen) && (
           <TabBar active={screen} onChange={setScreen} />
         )}
         {screen === 'ocr' && (
@@ -106,7 +124,6 @@ export default function App() {
             onSent={() => setScreen('status')}
           />
         )}
-        {screen === 'status' && <PharmacyStatus onHome={() => setScreen('home')} />}
         {screen === 'video' && booking?.video_room && (
           <VideoVisit booking={booking} onClose={() => setScreen('home')} />
         )}

@@ -661,3 +661,11 @@ html, body{overflow-x:hidden;}
   background:#F1F6FF; border:1px solid #D8E6FF; font-size:12.5px; color:var(--sub); line-height:1.5;
 }
 .tm-banner b{font-size:14px; color:var(--blue-dark);}
+.bs-btn{
+  width:100%; height:50px; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink);
+  font-size:15px; font-weight:700; cursor:pointer; font-family:inherit;
+}
+.bs-btn.primary{background:var(--blue); border-color:var(--blue); color:#fff;}
+.bs-btn:active{transform:scale(0.99);}
+/* 탭이 5개라 글자가 겹치지 않게 살짝 줄여요 */
+.tabbar-btn{font-size:10.5px; padding-left:0; padding-right:0; white-space:nowrap;}

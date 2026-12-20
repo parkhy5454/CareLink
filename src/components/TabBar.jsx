@@ -1,30 +1,25 @@
+const TABS = [
+  { key: 'home', icon: '⌂', label: '홈' },
+  { key: 'bookings', icon: '📅', label: '내 예약' },
+  { key: 'telemedicine', icon: '📹', label: '비대면 진료' },
+  { key: 'status', icon: '💊', label: '약국·처방전' },
+  { key: 'myinfo', icon: '▤', label: '내 정보' }
+]
+
 export default function TabBar({ active, onChange }) {
   return (
     <div className="tabbar">
-      <button
-        type="button"
-        className={`tabbar-btn ${active === 'home' ? 'active' : ''}`}
-        onClick={() => onChange('home')}
-      >
-        <span className="tabbar-icon">⌂</span>
-        홈
-      </button>
-      <button
-        type="button"
-        className={`tabbar-btn ${active === 'telemedicine' ? 'active' : ''}`}
-        onClick={() => onChange('telemedicine')}
-      >
-        <span className="tabbar-icon">📹</span>
-        비대면 진료
-      </button>
-      <button
-        type="button"
-        className={`tabbar-btn ${active === 'myinfo' ? 'active' : ''}`}
-        onClick={() => onChange('myinfo')}
-      >
-        <span className="tabbar-icon">▤</span>
-        내 정보
-      </button>
+      {TABS.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          className={`tabbar-btn ${active === t.key ? 'active' : ''}`}
+          onClick={() => onChange(t.key)}
+        >
+          <span className="tabbar-icon">{t.icon}</span>
+          {t.label}
+        </button>
+      ))}
     </div>
   )
 }

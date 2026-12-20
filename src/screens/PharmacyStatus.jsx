@@ -3,7 +3,7 @@ import { api } from '../api.js'
 
 const POLL_MS = 2500
 
-export default function PharmacyStatus({ onHome }) {
+export default function PharmacyStatus({ onHome, onGotoOCR }) {
   const [prescription, setPrescription] = useState(null)
   const [loading, setLoading] = useState(true)
   const [resending, setResending] = useState(false)
@@ -92,7 +92,12 @@ export default function PharmacyStatus({ onHome }) {
             <div className="status-card">
               <div className="status-pharm">처방전</div>
               <p className="status-big">아직 <span>발급된 처방전이 없어요</span></p>
-              <p className="status-sub">비대면 진료가 끝나고 병원이 처방전을 발급하면 알림으로 알려드려요</p>
+              <p className="status-sub">비대면 진료가 끝나고 병원이 처방전을 발급하면 알림으로 알려드려요. 종이 처방전이 있다면 사진을 찍어 약국에 보낼 수 있어요.</p>
+              {onGotoOCR && (
+                <button type="button" className="bs-btn primary" style={{ marginTop: 12 }} onClick={onGotoOCR}>
+                  📷 처방전 사진 찍어 약국에 보내기
+                </button>
+              )}
             </div>
           ) : status === 'issued' ? (
             <IssuedPanel prescription={prescription} onSent={setPrescription} />
