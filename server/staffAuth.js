@@ -2,7 +2,9 @@ import { Router } from 'express'
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 import rateLimit from 'express-rate-limit'
+import crypto from 'crypto'
 import { pool } from './db.js'
+import { authMiddleware } from './auth.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me'
 
@@ -55,6 +57,45 @@ router.post('/staff/login', staffLoginLimiter, async (req, res) => {
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: '로그인 처리 중 문제가 발생했어요' })
+  }
+})
+
+// ── 관리자 이메일: 이 이메일로 가입/로그인한 일반 계정은 관리자 대시보드도 열 수 있어요 ──
+// Render 환경변수 ADMIN_EMAILS(쉼표로 구분)로 바꿀 수 있고, 없으면 아래 기본값을 써요.
+const adminEmails = () =>
+  (process.env.ADMIN_EMAILS || 'parkhy5454@gmail.com').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+
+async function adminEligibleUser(userId) {
+  const { rows } = await pool.query('SELECT email, name FROM users WHERE id = $1', [userId])
+  const email = rows[0]?.email?.toLowerCase()
+  return email && adminEmails().includes(email) ? { email, name: rows[0].name } : null
+}
+
+router.get('/admin-eligible', authMiddleware, async (req, res) => {
+  try {
+    res.json({ eligible: !!(await adminEligibleUser(req.userId)) })
+  } catch (err) {
+    console.error(err)
+    res.json({ eligible: false })
+  }
+})
+
+router.post('/admin-from-user', authMiddleware, async (req, res) => {
+  try {
+    const u = await adminEligibleUser(req.userId)
+    if (!u) return res.status(403).json({ error: '관리자 권한이 없어요' })
+    const username = `user:${u.email}`
+    // 비밀번호로는 로그인할 수 없는(무작위) 관리자 담당자 행을 만들어 둬요
+    const hash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10)
+    const { rows } = await pool.query(
+      `INSERT INTO staff_accounts (role, username, password_hash, name) VALUES ('admin', $1, $2, $3)
+       ON CONFLICT (username) DO UPDATE SET name = EXCLUDED.name RETURNING *`,
+      [username, hash, u.name || '관리자']
+    )
+    res.json({ token: issueStaffToken(rows[0]) })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: '관리자 로그인 중 문제가 발생했어요' })
   }
 })
 

@@ -49,6 +49,8 @@ export const api = {
 
   // 세션 확인 / 탈퇴
   me: () => request('/auth/me'),
+  adminEligible: () => request('/auth/admin-eligible'),
+  adminFromUser: () => request('/auth/admin-from-user', { method: 'POST' }),
   deleteAccount: (password) => request('/auth/me', { method: 'DELETE', body: { password } }),
 
   // 예약

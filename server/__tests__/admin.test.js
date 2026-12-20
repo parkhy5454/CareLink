@@ -2,7 +2,7 @@ import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import request from 'supertest'
 import {
   app, setupTestDb, closeTestDb, resetTransactionalTables, seedTestFacilities,
-  createStaffAccount, TEST_HOSPITAL_CODE
+  createStaffAccount, signupTestUser, TEST_HOSPITAL_CODE
 } from './helpers.js'
 
 beforeAll(async () => {
@@ -92,5 +92,22 @@ describe('관리자 - 입점 신청 승인', () => {
     const approve = await request(app).post(`/api/admin/applications/${appId}/approve`).set('Authorization', `Bearer ${token}`)
       .send({ username: 'x', password: 'password1' })
     expect(approve.status).toBe(404)
+  })
+})
+
+describe('관리자 이메일로 관리자 대시보드 열기', () => {
+  test('지정된 이메일 계정만 관리자 토큰을 받아요', async () => {
+    const admin = await signupTestUser(request, { email: 'parkhy5454@gmail.com' })
+    const other = await signupTestUser(request)
+    const e1 = await request(app).get('/api/auth/admin-eligible').set('Authorization', `Bearer ${admin.token}`)
+    expect(e1.body.eligible).toBe(true)
+    expect((await request(app).get('/api/auth/admin-eligible').set('Authorization', `Bearer ${other.token}`)).body.eligible).toBe(false)
+    expect((await request(app).post('/api/auth/admin-from-user').set('Authorization', `Bearer ${other.token}`)).status).toBe(403)
+    const r = await request(app).post('/api/auth/admin-from-user').set('Authorization', `Bearer ${admin.token}`)
+    expect(r.status).toBe(200)
+    const stats = await request(app).get('/api/admin/stats').set('Authorization', `Bearer ${r.body.token}`)
+    expect(stats.status).toBe(200)
+    const me = await request(app).get('/api/auth/staff/me').set('Authorization', `Bearer ${r.body.token}`)
+    expect(me.body.staff.role).toBe('admin')
   })
 })

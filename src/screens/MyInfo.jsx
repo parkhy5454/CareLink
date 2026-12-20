@@ -1,6 +1,7 @@
 import PremiumTab from './PremiumTab.jsx'
 import { useEffect, useState } from 'react'
 import { api, clearToken } from '../api.js'
+import { setStaffToken } from '../staffApi.js'
 import { isPushSupported, getExistingSubscription, subscribeToPush, unsubscribeFromPush } from '../utils/push.js'
 
 const STATUS_LABELS = {
@@ -323,6 +324,21 @@ function AccountTab({ user, onLoggedOut }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    api.adminEligible().then((d) => setIsAdmin(d.eligible)).catch(() => {})
+  }, [])
+
+  async function openAdmin() {
+    try {
+      const d = await api.adminFromUser()
+      setStaffToken(d.token)
+      window.location.href = '/admin'
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   async function handleDelete() {
     setDeleting(true)
@@ -344,6 +360,12 @@ function AccountTab({ user, onLoggedOut }) {
         <div className="dash-card-title">{user?.name}</div>
         <div className="dash-card-sub">{user?.email || user?.phone || '연락처 정보 없음'}</div>
       </div>
+
+      {isAdmin && (
+        <button type="button" className="dash-btn-primary" style={{ width: '100%', padding: '12px 0', marginBottom: 14 }} onClick={openAdmin}>
+          🛠 관리자 대시보드 열기
+        </button>
+      )}
 
       <PushNotificationToggle />
 
