@@ -318,7 +318,7 @@ function IssuedPanel({ prescription, onSent }) {
             <div key={p.code} className="other-card" onClick={() => handleSend(p.code)}>
               <div className="other-ico">{p.name.slice(0, 1)}</div>
               <div className="txt">
-                <p>{p.name}</p>
+                <p>{p.is_promoted && <span className="ad-badge">광고</span>}{p.name}</p>
                 <span>
                   {p.sido} {p.sigungu}
                   {p.distance_km != null ? ` · ${p.distance_km.toFixed(1)}km` : ''}

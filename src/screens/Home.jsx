@@ -444,7 +444,7 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onGoto
                 <div className="other-card" key={h.code} onClick={() => openPicker(h.code, h.name)}>
                   <div className="other-ico">{h.name.slice(0, 1)}</div>
                   <div className="txt">
-                    <p>{h.name}{h.telemedicine_available && <span className="tm-badge">📹 비대면</span>}</p>
+                    <p>{h.is_promoted && <span className="ad-badge">광고</span>}{h.name}{h.telemedicine_available && <span className="tm-badge">📹 비대면</span>}</p>
                     <span>
                       {h.type} · {h.sido} {h.sigungu}
                       {h.distance_km != null ? ` · ${h.distance_km.toFixed(1)}km` : ''}

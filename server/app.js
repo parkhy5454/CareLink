@@ -18,6 +18,7 @@ import adminDashboardRouter from './adminDashboard.js'
 import reviewsRouter from './reviews.js'
 import facilityApplicationsRouter from './facilityApplications.js'
 import pushRouter from './push.js'
+import { userRouter as billingUserRouter, facilityRouter as billingFacilityRouter, adminRouter as billingAdminRouter } from './billing.js'
 import { roomRouter, hospitalTelemedicineRouter } from './telemedicine.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -57,6 +58,7 @@ export function createApp() {
   app.use('/api', reviewsRouter) // /api/hospitals/:code/reviews, /api/pharmacies/:code/reviews
   app.use('/api/facility-applications', facilityApplicationsRouter) // 병원/약국 자체 입점 신청
   app.use('/api/push', pushRouter) // /api/push/vapid-public-key, subscribe, unsubscribe
+  app.use('/api/billing', billingUserRouter) // 프리미엄(체험·기업 코드)
   app.use('/api/telemedicine', roomRouter) // 비대면 진료 영상통화방 (환자/병원 공용)
 
   // 병원/약국 담당자용
@@ -64,6 +66,8 @@ export function createApp() {
   app.use('/api/hospital', hospitalTelemedicineRouter) // /api/hospital/telemedicine, /api/hospital/bookings/:id/prescription
   app.use('/api/hospital', hospitalDashboardRouter) // /api/hospital/bookings, .../:id/confirm|reject, /api/hospital/schedule
   app.use('/api/pharmacy', pharmacyDashboardRouter) // /api/pharmacy/prescriptions, .../:id/accept|reject|ready
+  app.use('/api/billing/facility', billingFacilityRouter) // 병원·약국 요금제(구독)
+  app.use('/api/admin/billing', billingAdminRouter) // 관리자: 구독 승인, 기업 계정, 수익 현황
   app.use('/api/admin', adminDashboardRouter) // /api/admin/stats, staff-accounts, bookings, prescriptions, notifications, applications
 
   // 배포(프로덕션) 환경: `npm run build`로 만든 dist/ 폴더를 이 서버가 직접 서빙합니다.

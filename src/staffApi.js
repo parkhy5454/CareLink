@@ -64,7 +64,19 @@ export const staffApi = {
   readyPrescription: (id) => request(`/pharmacy/prescriptions/${id}/ready`, { method: 'POST' }),
   prescriptionImage: (id) => request(`/pharmacy/prescriptions/${id}/image`),
 
+  // 요금제(병원·약국 공용)
+  facilityPlan: () => request('/billing/facility'),
+  requestFacilityPlan: (plan) => request('/billing/facility/request', { method: 'POST', body: { plan } }),
+  cancelFacilityPlanRequest: () => request('/billing/facility/cancel', { method: 'POST' }),
+
   // 관리자
+  adminBillingOverview: () => request('/admin/billing/overview'),
+  adminApproveSubscription: (id, months, plan) =>
+    request(`/admin/billing/subscriptions/${id}/approve`, { method: 'POST', body: { months, plan } }),
+  adminSetSubscription: (payload) => request('/admin/billing/subscriptions', { method: 'POST', body: payload }),
+  adminCancelSubscription: (id) => request(`/admin/billing/subscriptions/${id}/cancel`, { method: 'POST' }),
+  adminCreateCorporate: (payload) => request('/admin/billing/corporates', { method: 'POST', body: payload }),
+  adminEndCorporate: (id) => request(`/admin/billing/corporates/${id}/end`, { method: 'POST' }),
   adminStats: () => request('/admin/stats'),
   adminTimeseries: (days) => request(`/admin/stats/timeseries?days=${days || 14}`),
   adminStaffList: (role) => request(`/admin/staff-accounts${role ? `?role=${role}` : ''}`),

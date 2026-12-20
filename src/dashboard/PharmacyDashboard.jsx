@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PlanPanel from './PlanPanel.jsx'
 import StaffLogin from './StaffLogin.jsx'
 import { staffApi, getStaffToken, clearStaffToken } from '../staffApi.js'
 
@@ -47,6 +48,7 @@ export default function PharmacyDashboard() {
 }
 
 function PrescriptionsPanel({ staff, onLogout }) {
+  const [section, setSection] = useState('prescriptions') // prescriptions | plan
   const [tab, setTab] = useState('pending')
   const [prescriptions, setPrescriptions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -134,6 +136,14 @@ function PrescriptionsPanel({ staff, onLogout }) {
         <button className="dash-btn-ghost" onClick={onLogout}>로그아웃</button>
       </header>
 
+      <div className="dash-tabs" style={{ marginBottom: 14 }}>
+        <button className={`dash-tab ${section === 'prescriptions' ? 'active' : ''}`} onClick={() => setSection('prescriptions')}>처방전 관리</button>
+        <button className={`dash-tab ${section === 'plan' ? 'active' : ''}`} onClick={() => setSection('plan')}>요금제</button>
+      </div>
+
+      {section === 'plan' && <PlanPanel />}
+
+      {section === 'prescriptions' && <>
       <div className="dash-tabs">
         {TABS.map((t) => (
           <button
@@ -244,6 +254,7 @@ function PrescriptionsPanel({ staff, onLogout }) {
           ))}
         </div>
       )}
+      </>}
 
       {viewingImage && (
         <div className="image-modal-backdrop" onClick={() => setViewingImage(null)}>

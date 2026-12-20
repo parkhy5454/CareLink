@@ -3,6 +3,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   LineChart, Line, Legend
 } from 'recharts'
+import BillingAdminPanel from './BillingAdminPanel.jsx'
 import StaffLogin from './StaffLogin.jsx'
 import { staffApi, getStaffToken, clearStaffToken } from '../staffApi.js'
 
@@ -45,7 +46,8 @@ const TABS = [
   { key: 'staff', label: '담당자 계정' },
   { key: 'bookings', label: '예약 내역' },
   { key: 'prescriptions', label: '처방전 내역' },
-  { key: 'notifications', label: '알림 이력' }
+  { key: 'notifications', label: '알림 이력' },
+  { key: 'billing', label: '수익' }
 ]
 
 function AdminPanel({ staff, onLogout }) {
@@ -79,6 +81,7 @@ function AdminPanel({ staff, onLogout }) {
       {tab === 'bookings' && <BookingsPanel />}
       {tab === 'prescriptions' && <PrescriptionsPanel />}
       {tab === 'notifications' && <NotificationsPanel />}
+      {tab === 'billing' && <BillingAdminPanel />}
     </div>
   )
 }

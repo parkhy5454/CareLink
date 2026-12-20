@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import { pool } from './db.js'
 import { staffAuthMiddleware } from './staffAuth.js'
 import { notifyUser } from './notify.js'
+import { canUseTelemedicine } from './billing.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me'
 const requireHospitalStaff = staffAuthMiddleware('hospital')
@@ -173,6 +174,10 @@ hospitalTelemedicineRouter.post('/telemedicine', requireHospitalStaff, async (re
   try {
     if (typeof req.body.available !== 'boolean') {
       return res.status(400).json({ error: '켜기/끄기 값이 필요해요' })
+    }
+    // 구독 강제 모드(BILLING_ENFORCE=true)에서는 프로 요금제(또는 체험 중)인 병원만 켤 수 있어요. 끄는 건 언제든 가능해요.
+    if (req.body.available && !(await canUseTelemedicine(req.facilityCode))) {
+      return res.status(402).json({ error: '비대면 진료는 프로 요금제(또는 체험 기간)에서 쓸 수 있어요. 요금제 탭에서 신청해주세요' })
     }
     const { rows } = await pool.query(
       'UPDATE hospitals SET telemedicine_available = $1 WHERE code = $2 RETURNING telemedicine_available',

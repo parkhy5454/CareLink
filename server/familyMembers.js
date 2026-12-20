@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { pool } from './db.js'
 import { authMiddleware } from './auth.js'
+import { userPremiumInfo } from './billing.js'
 
 const router = Router()
 
@@ -45,6 +46,18 @@ router.post('/', authMiddleware, async (req, res) => {
 
     if (!name) return res.status(400).json({ error: '이름을 입력해주세요' })
     if (!relationship) return res.status(400).json({ error: '관계를 선택해주세요' })
+
+    // 무료는 본인 포함 4명까지, 프리미엄은 12명까지 (이미 더 많이 등록한 기존 회원의 가족은 그대로 둬요)
+    const { rows: cnt } = await pool.query('SELECT COUNT(*) FROM family_members WHERE user_id = $1', [req.userId])
+    const info = await userPremiumInfo(req.userId)
+    if (Number(cnt[0].count) >= info.familyLimit) {
+      return res.status(402).json({
+        error: info.premium
+          ? `가족은 최대 ${info.familyLimit}명까지 등록할 수 있어요`
+          : `무료로는 가족을 본인 포함 ${info.familyLimit}명까지 등록할 수 있어요. 프리미엄(내 정보 > 구독)에서 더 늘릴 수 있어요`,
+        code: 'FAMILY_LIMIT'
+      })
+    }
 
     const { rows } = await pool.query(
       `INSERT INTO family_members (user_id, name, relationship, birth_year)

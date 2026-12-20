@@ -59,6 +59,11 @@ export const api = {
   cancelBooking: (id) => request(`/bookings/${id}/cancel`, { method: 'POST' }),
 
   // 가족 구성원 (본인 포함, 예약 대상 선택용)
+  billingMe: () => request('/billing/me'),
+  startPremiumTrial: () => request('/billing/me/trial', { method: 'POST' }),
+  joinCorporate: (code) => request('/billing/me/corporate', { method: 'POST', body: { code } }),
+  leaveCorporate: () => request('/billing/me/corporate', { method: 'DELETE' }),
+
   familyMembers: () => request('/family-members'),
   addFamilyMember: (name, relationship, birthYear) =>
     request('/family-members', { method: 'POST', body: { name, relationship, birthYear } }),

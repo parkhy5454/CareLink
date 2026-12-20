@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PlanPanel from './PlanPanel.jsx'
 import StaffLogin from './StaffLogin.jsx'
 import VideoCall from '../components/VideoCall.jsx'
 import { staffApi, getStaffToken, clearStaffToken } from '../staffApi.js'
@@ -55,7 +56,7 @@ export default function HospitalDashboard() {
 }
 
 function HospitalPanel({ staff, onLogout }) {
-  const [section, setSection] = useState('bookings') // bookings | schedule | telemedicine
+  const [section, setSection] = useState('bookings') // bookings | schedule | telemedicine | plan
 
   return (
     <div className="dash-page">
@@ -71,11 +72,13 @@ function HospitalPanel({ staff, onLogout }) {
         <button className={`dash-tab ${section === 'bookings' ? 'active' : ''}`} onClick={() => setSection('bookings')}>예약 관리</button>
         <button className={`dash-tab ${section === 'schedule' ? 'active' : ''}`} onClick={() => setSection('schedule')}>진료시간 설정</button>
         <button className={`dash-tab ${section === 'telemedicine' ? 'active' : ''}`} onClick={() => setSection('telemedicine')}>비대면 진료</button>
+        <button className={`dash-tab ${section === 'plan' ? 'active' : ''}`} onClick={() => setSection('plan')}>요금제</button>
       </div>
 
       {section === 'bookings' && <BookingsPanel />}
       {section === 'schedule' && <SchedulePanel />}
       {section === 'telemedicine' && <TelemedicinePanel />}
+      {section === 'plan' && <PlanPanel />}
     </div>
   )
 }

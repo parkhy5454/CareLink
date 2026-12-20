@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { pool } from './db.js'
 import { DAY_LABELS, TIME_LABELS } from './slots.js'
+import { promotedCodes } from './billing.js'
 
 const router = Router()
 
@@ -76,7 +77,11 @@ router.get('/hospitals/search', async (req, res) => {
       params
     )
 
-    res.json({ hospitals: rows })
+    // 프로 요금제(유료) 병원은 "광고"로 표시하고 결과 맨 위에 올려요 (가까운 순 정렬은 그 안에서 유지)
+    const promoted = new Set(await promotedCodes('hospital'))
+    const marked = rows.map((h) => ({ ...h, is_promoted: promoted.has(h.code) }))
+    const hospitals = [...marked.filter((h) => h.is_promoted), ...marked.filter((h) => !h.is_promoted)]
+    res.json({ hospitals })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: '병원 검색 중 문제가 발생했어요' })
@@ -192,7 +197,10 @@ router.get('/pharmacies/search', async (req, res) => {
       params
     )
 
-    res.json({ pharmacies: rows })
+    const promoted = new Set(await promotedCodes('pharmacy'))
+    const marked = rows.map((ph) => ({ ...ph, is_promoted: promoted.has(ph.code) }))
+    const pharmacies = [...marked.filter((ph) => ph.is_promoted), ...marked.filter((ph) => !ph.is_promoted)]
+    res.json({ pharmacies })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: '약국 검색 중 문제가 발생했어요' })

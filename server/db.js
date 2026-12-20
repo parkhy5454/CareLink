@@ -325,4 +325,47 @@ export async function initDb() {
     );
   `)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_video_signals_room ON video_signals (room, id);`)
+  // ── 수익 모델: 병원·약국 월 구독 / 기업 복지 / 이용자 프리미엄 ──
+  // 시설 구독: 처음 로그인하면 30일 체험(trial) → 요금제 신청(requested) → 관리자 승인(active) → 기간 끝나면 expired
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS facility_subscriptions (
+      id SERIAL PRIMARY KEY,
+      facility_type TEXT NOT NULL CHECK (facility_type IN ('hospital', 'pharmacy')),
+      facility_code TEXT NOT NULL,
+      plan TEXT,
+      requested_plan TEXT,
+      status TEXT NOT NULL DEFAULT 'trial',
+      trial_ends_at TIMESTAMP,
+      current_period_end TIMESTAMP,
+      price_krw INTEGER,
+      memo TEXT,
+      created_at TIMESTAMP NOT NULL DEFAULT now(),
+      updated_at TIMESTAMP NOT NULL DEFAULT now(),
+      UNIQUE (facility_type, facility_code)
+    );
+  `)
+  // 기업 복지 계정: 회사가 직원 몫으로 이용료를 내고, 직원은 기업 코드를 입력해 프리미엄을 씀
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS corporate_accounts (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      code TEXT NOT NULL UNIQUE,
+      seats INTEGER NOT NULL DEFAULT 10,
+      price_per_seat_krw INTEGER NOT NULL DEFAULT 3000,
+      contact_name TEXT,
+      contact_email TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
+      expires_at TIMESTAMP,
+      created_at TIMESTAMP NOT NULL DEFAULT now()
+    );
+  `)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS corporate_members (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      corporate_id INTEGER NOT NULL REFERENCES corporate_accounts(id) ON DELETE CASCADE,
+      joined_at TIMESTAMP NOT NULL DEFAULT now()
+    );
+  `)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until TIMESTAMP;`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_trial_used_at TIMESTAMP;`)
 }

@@ -1,3 +1,4 @@
+import PremiumTab from './PremiumTab.jsx'
 import { useEffect, useState } from 'react'
 import { api, clearToken } from '../api.js'
 import { isPushSupported, getExistingSubscription, subscribeToPush, unsubscribeFromPush } from '../utils/push.js'
@@ -9,7 +10,7 @@ const STATUS_LABELS = {
 const RELATIONSHIP_OPTIONS = ['자녀', '배우자', '부모님', '형제자매', '기타']
 
 export default function MyInfo({ user, onLoggedOut }) {
-  const [tab, setTab] = useState('history') // history | family | account
+  const [tab, setTab] = useState('history') // history | family | premium | account
   const [members, setMembers] = useState([])
 
   function loadMembers() {
@@ -37,11 +38,13 @@ export default function MyInfo({ user, onLoggedOut }) {
           <div className="method-tabs" style={{ marginBottom: 16 }}>
             <button type="button" className={`method-tab ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>기록</button>
             <button type="button" className={`method-tab ${tab === 'family' ? 'active' : ''}`} onClick={() => setTab('family')}>가족 관리</button>
+            <button type="button" className={`method-tab ${tab === 'premium' ? 'active' : ''}`} onClick={() => setTab('premium')}>구독</button>
             <button type="button" className={`method-tab ${tab === 'account' ? 'active' : ''}`} onClick={() => setTab('account')}>계정</button>
           </div>
 
           {tab === 'history' && <HistoryTab members={members} />}
           {tab === 'family' && <FamilyTab members={members} onChange={loadMembers} />}
+          {tab === 'premium' && <PremiumTab />}
           {tab === 'account' && <AccountTab user={user} onLoggedOut={onLoggedOut} />}
         </div>
       </div>
