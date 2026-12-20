@@ -21,6 +21,7 @@ router.get('/prescriptions', requirePharmacyStaff, async (req, res) => {
     const { rows } = await pool.query(
       `SELECT p.id, p.booking_id, p.user_id, p.pharmacy_code, p.pharmacy_name, p.status, p.reject_reason,
               p.created_at, p.updated_at, (p.image_base64 IS NOT NULL) AS has_image,
+              p.source, p.prescription_text, p.doctor_note, p.dosage_total_days, p.dosage_times_per_day,
               u.name AS account_name, u.phone AS patient_phone,
               COALESCE(b.patient_name, u.name) AS patient_name,
               b.hospital_name, b.appointment_label

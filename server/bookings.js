@@ -30,7 +30,8 @@ router.get('/latest', authMiddleware, async (req, res) => {
 // patientId는 이 계정에 등록된 가족 구성원(본인 포함) 중 하나여야 합니다.
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const { hospitalCode, appointmentLabel, patientId } = req.body
+    const { hospitalCode, appointmentLabel, patientId, visitType, telemedicineConsent } = req.body
+    const isVideo = visitType === 'video'
     if (!hospitalCode) {
       return res.status(400).json({ error: '예약할 병원을 선택해주세요' })
     }
@@ -56,6 +57,15 @@ router.post('/', authMiddleware, async (req, res) => {
     }
     const hospital = hospitalRows[0]
 
+    if (isVideo) {
+      if (!hospital.telemedicine_available) {
+        return res.status(400).json({ error: '이 병원은 비대면 진료를 제공하지 않아요' })
+      }
+      if (telemedicineConsent !== true) {
+        return res.status(400).json({ error: '비대면 진료 안내에 동의해주세요' })
+      }
+    }
+
     const { rows: disabledRows } = await pool.query(
       'SELECT 1 FROM hospital_schedule_exceptions WHERE hospital_code = $1 AND slot_label = $2',
       [hospitalCode, appointmentLabel]
@@ -75,9 +85,14 @@ router.post('/', authMiddleware, async (req, res) => {
     const bookingCode = 'A-' + String(crypto.randomInt(1000, 9999))
 
     const { rows } = await pool.query(
-      `INSERT INTO bookings (user_id, hospital_code, hospital_name, appointment_label, booking_code, patient_id, patient_name)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [req.userId, hospital.code, hospital.name, appointmentLabel, bookingCode, patient.id, patient.name]
+      `INSERT INTO bookings
+         (user_id, hospital_code, hospital_name, appointment_label, booking_code, patient_id, patient_name, visit_type, video_room)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [
+        req.userId, hospital.code, hospital.name, appointmentLabel, bookingCode, patient.id, patient.name,
+        isVideo ? 'video' : 'in_person',
+        isVideo ? crypto.randomBytes(16).toString('hex') : null
+      ]
     )
 
     res.json({ booking: { ...rows[0], sido: hospital.sido, sigungu: hospital.sigungu, address: hospital.address, lat: hospital.lat, lng: hospital.lng } })

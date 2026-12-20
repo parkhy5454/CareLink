@@ -88,6 +88,14 @@ export default function PharmacyStatus({ onHome }) {
             <div className="status-card">
               <p style={{ margin: 0, fontSize: 13, color: '#6B7078' }}>불러오는 중...</p>
             </div>
+          ) : !prescription ? (
+            <div className="status-card">
+              <div className="status-pharm">처방전</div>
+              <p className="status-big">아직 <span>발급된 처방전이 없어요</span></p>
+              <p className="status-sub">비대면 진료가 끝나고 병원이 처방전을 발급하면 알림으로 알려드려요</p>
+            </div>
+          ) : status === 'issued' ? (
+            <IssuedPanel prescription={prescription} onSent={setPrescription} />
           ) : status === 'rejected' ? (
             <>
               <div className="status-done-badge status-done-badge-reject">
@@ -185,6 +193,8 @@ export default function PharmacyStatus({ onHome }) {
                 </div>
               </div>
 
+              {prescription?.source === 'telemedicine' && <RxBox prescription={prescription} />}
+
               <div className="status-note">
                 💬 <span><b>알림</b>이 오면 약국에 방문해 결제 후 수령하시면 돼요. 이 화면을 닫아도 상태는 계속 업데이트돼요.</span>
               </div>
@@ -192,6 +202,128 @@ export default function PharmacyStatus({ onHome }) {
           )}
 
           <button className="btn-restart" onClick={onHome}>홈으로 돌아가기</button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+// 비대면 진료로 병원이 발급한 처방 내용
+function RxBox({ prescription }) {
+  return (
+    <div className="tm-rx-box">
+      <div className="tm-rx-title">📝 {prescription.hospital_name || '병원'} 처방 내용</div>
+      <pre className="tm-rx-text">{prescription.prescription_text}</pre>
+      {(prescription.dosage_total_days || prescription.dosage_times_per_day) && (
+        <p className="tm-rx-meta">
+          {prescription.dosage_total_days ? `${prescription.dosage_total_days}일치` : ''}
+          {prescription.dosage_total_days && prescription.dosage_times_per_day ? ' · ' : ''}
+          {prescription.dosage_times_per_day ? `하루 ${prescription.dosage_times_per_day}회` : ''}
+        </p>
+      )}
+      {prescription.doctor_note && <p className="tm-rx-meta">의사 안내: {prescription.doctor_note}</p>}
+    </div>
+  )
+}
+
+// 처방전이 발급됐지만 아직 약국을 고르지 않은 상태: 병원에서 가까운 약국부터 보여주고, 고른 약국으로 전송
+function IssuedPanel({ prescription, onSent }) {
+  const [options, setOptions] = useState([])
+  const [query, setQuery] = useState('')
+  const [searching, setSearching] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const [myLocation, setMyLocation] = useState(null) // 비대면 진료는 집 근처 약국이 편해서, 허용하면 내 위치 기준으로 보여줘요
+
+  async function load(q, loc = myLocation) {
+    setSearching(true)
+    setError('')
+    try {
+      const params = q
+        ? { q, limit: 10 }
+        : loc
+          ? { lat: loc.lat, lng: loc.lng, limit: 10 }
+          : prescription.hospital_lat && prescription.hospital_lng
+          ? { lat: prescription.hospital_lat, lng: prescription.hospital_lng, limit: 10 }
+          : prescription.hospital_sigungu
+            ? { sigungu: prescription.hospital_sigungu, limit: 10 }
+            : { limit: 10 }
+      const data = await api.searchPharmacies(params)
+      setOptions(data.pharmacies)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      load('')
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+        setMyLocation(loc)
+        load('', loc)
+      },
+      () => load(''),
+      { timeout: 6000 }
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function handleSend(pharmacyCode) {
+    if (sending) return
+    setSending(true)
+    setError('')
+    try {
+      const data = await api.sendIssuedPrescription(prescription.id, pharmacyCode)
+      onSent({ ...prescription, ...data.prescription })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="status-done-badge">✓ 처방전이 발급됐어요, 약국을 골라 보내주세요</div>
+      <RxBox prescription={prescription} />
+      <div className="status-card">
+        <div className="status-pharm">약국 선택 ({myLocation ? '내 위치에서' : '병원에서'} 가까운 순)</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <input
+            className="input-field"
+            style={{ flex: 1 }}
+            placeholder="약국 이름 또는 주소 검색"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && load(query.trim())}
+          />
+          <button className="dept-chip" onClick={() => load(query.trim())} disabled={searching}>
+            {searching ? '검색중' : '검색'}
+          </button>
+        </div>
+        {error && <p className="field-error" style={{ marginTop: 8 }}>{error}</p>}
+        <div style={{ marginTop: 10 }}>
+          {options.map((p) => (
+            <div key={p.code} className="other-card" onClick={() => handleSend(p.code)}>
+              <div className="other-ico">{p.name.slice(0, 1)}</div>
+              <div className="txt">
+                <p>{p.name}</p>
+                <span>
+                  {p.sido} {p.sigungu}
+                  {p.distance_km != null ? ` · ${p.distance_km.toFixed(1)}km` : ''}
+                  {p.phone ? ` · ${p.phone}` : ''}
+                </span>
+              </div>
+              <div className="chev">{sending ? '…' : '›'}</div>
+            </div>
+          ))}
+          {!searching && options.length === 0 && <p className="search-status">검색 결과가 없어요</p>}
         </div>
       </div>
     </>

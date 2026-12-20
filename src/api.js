@@ -54,8 +54,8 @@ export const api = {
   // 예약
   latestBooking: () => request('/bookings/latest'),
   hospitalSlots: (hospitalCode) => request(`/hospitals/${hospitalCode}/slots`),
-  createBooking: (hospitalCode, appointmentLabel, patientId) =>
-    request('/bookings', { method: 'POST', body: { hospitalCode, appointmentLabel, patientId } }),
+  createBooking: (hospitalCode, appointmentLabel, patientId, extra = {}) =>
+    request('/bookings', { method: 'POST', body: { hospitalCode, appointmentLabel, patientId, ...extra } }),
   cancelBooking: (id) => request(`/bookings/${id}/cancel`, { method: 'POST' }),
 
   // 가족 구성원 (본인 포함, 예약 대상 선택용)
@@ -81,6 +81,16 @@ export const api = {
   latestPrescription: () => request('/prescriptions/latest'),
   resendPrescription: (id, pharmacyCode) =>
     request(`/prescriptions/${id}/resend`, { method: 'POST', body: { pharmacyCode } }),
+  // 비대면 진료로 발급된 처방전을 고른 약국으로 보내기
+  sendIssuedPrescription: (id, pharmacyCode) =>
+    request(`/prescriptions/${id}/send`, { method: 'POST', body: { pharmacyCode } }),
+
+  // 비대면(영상) 진료방
+  videoRoom: (room) => request(`/telemedicine/rooms/${room}`),
+  videoJoin: (room) => request(`/telemedicine/rooms/${room}/join`, { method: 'POST' }),
+  videoSignal: (room, type, payload) =>
+    request(`/telemedicine/rooms/${room}/signal`, { method: 'POST', body: { type, payload } }),
+  videoSignals: (room, since) => request(`/telemedicine/rooms/${room}/signals?since=${since || 0}`),
 
   // 병원/약국 검색 (실제 데이터)
   searchHospitals: (q, extra = {}) => {

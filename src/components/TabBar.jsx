@@ -11,6 +11,14 @@ export default function TabBar({ active, onChange }) {
       </button>
       <button
         type="button"
+        className={`tabbar-btn ${active === 'telemedicine' ? 'active' : ''}`}
+        onClick={() => onChange('telemedicine')}
+      >
+        <span className="tabbar-icon">📹</span>
+        비대면 진료
+      </button>
+      <button
+        type="button"
         className={`tabbar-btn ${active === 'myinfo' ? 'active' : ''}`}
         onClick={() => onChange('myinfo')}
       >

@@ -169,6 +169,20 @@ function PrescriptionsPanel({ staff, onLogout }) {
                 {p.status === 'rejected' && p.reject_reason && (
                   <div className="dash-reject-reason">거절 사유: {p.reject_reason}</div>
                 )}
+                {p.source === 'telemedicine' && (
+                  <div className="tm-rx-box" style={{ marginTop: 8 }}>
+                    <div className="tm-rx-title">📹 비대면 진료 처방전 ({p.hospital_name || '병원'})</div>
+                    <pre className="tm-rx-text">{p.prescription_text}</pre>
+                    {(p.dosage_total_days || p.dosage_times_per_day) && (
+                      <p className="tm-rx-meta">
+                        {p.dosage_total_days ? `${p.dosage_total_days}일치` : ''}
+                        {p.dosage_total_days && p.dosage_times_per_day ? ' · ' : ''}
+                        {p.dosage_times_per_day ? `하루 ${p.dosage_times_per_day}회` : ''}
+                      </p>
+                    )}
+                    {p.doctor_note && <p className="tm-rx-meta">의사 안내: {p.doctor_note}</p>}
+                  </div>
+                )}
                 {p.has_image && (
                   <button
                     type="button"

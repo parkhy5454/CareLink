@@ -21,7 +21,7 @@ router.get('/', authMiddleware, async (req, res) => {
       SELECT 'visit' AS record_type, b.id, b.patient_id, b.patient_name,
              b.hospital_name AS facility_name, b.hospital_code AS facility_code,
              b.appointment_label AS detail,
-             b.status, NULL AS reject_reason, b.created_at
+             b.status, NULL AS reject_reason, b.created_at, b.visit_type
       FROM bookings b
       WHERE b.user_id = $1 ${patientFilter}
 
@@ -30,7 +30,7 @@ router.get('/', authMiddleware, async (req, res) => {
       SELECT 'prescription' AS record_type, p.id, b.patient_id, COALESCE(b.patient_name, u.name) AS patient_name,
              p.pharmacy_name AS facility_name, p.pharmacy_code AS facility_code,
              b.hospital_name AS detail,
-             p.status, p.reject_reason, p.created_at
+             p.status, p.reject_reason, p.created_at, NULL AS visit_type
       FROM prescriptions p
       JOIN users u ON u.id = p.user_id
       LEFT JOIN bookings b ON b.id = p.booking_id

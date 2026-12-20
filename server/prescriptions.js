@@ -42,9 +42,14 @@ router.post('/', authMiddleware, async (req, res) => {
 router.get('/latest', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, booking_id, user_id, pharmacy_code, pharmacy_name, status, reject_reason,
-              dosage_total_days, dosage_times_per_day, created_at, updated_at
-       FROM prescriptions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      `SELECT p.id, p.booking_id, p.user_id, p.pharmacy_code, p.pharmacy_name, p.status, p.reject_reason,
+              p.dosage_total_days, p.dosage_times_per_day, p.created_at, p.updated_at,
+              p.source, p.prescription_text, p.doctor_note,
+              b.hospital_name, h.lat AS hospital_lat, h.lng AS hospital_lng, h.sigungu AS hospital_sigungu
+       FROM prescriptions p
+       LEFT JOIN bookings b ON b.id = p.booking_id
+       LEFT JOIN hospitals h ON h.code = b.hospital_code
+       WHERE p.user_id = $1 ORDER BY p.created_at DESC LIMIT 1`,
       [req.userId]
     )
     res.json({ prescription: rows[0] || null })
@@ -79,13 +84,15 @@ router.post('/:id/resend', authMiddleware, async (req, res) => {
 
     const { rows } = await pool.query(
       `INSERT INTO prescriptions
-         (booking_id, user_id, pharmacy_code, pharmacy_name, image_base64, image_mime_type, dosage_total_days, dosage_times_per_day)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         (booking_id, user_id, pharmacy_code, pharmacy_name, image_base64, image_mime_type, dosage_total_days, dosage_times_per_day,
+          source, prescription_text, doctor_note)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING id, booking_id, user_id, pharmacy_code, pharmacy_name, status, reject_reason,
-                 dosage_total_days, dosage_times_per_day, created_at, updated_at`,
+                 dosage_total_days, dosage_times_per_day, source, prescription_text, doctor_note, created_at, updated_at`,
       [
         original.booking_id, req.userId, pharmacy.code, pharmacy.name, original.image_base64, original.image_mime_type,
-        original.dosage_total_days, original.dosage_times_per_day
+        original.dosage_total_days, original.dosage_times_per_day,
+        original.source, original.prescription_text, original.doctor_note
       ]
     )
 
@@ -93,6 +100,38 @@ router.post('/:id/resend', authMiddleware, async (req, res) => {
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: '다시 보내는 중 문제가 발생했어요' })
+  }
+})
+
+// 비대면 진료로 발급된 처방전(issued)을 환자가 고른 약국으로 전송
+router.post('/:id/send', authMiddleware, async (req, res) => {
+  try {
+    const { pharmacyCode } = req.body
+    if (!pharmacyCode) {
+      return res.status(400).json({ error: '전송할 약국을 선택해주세요' })
+    }
+
+    const { rows: pharmacyRows } = await pool.query('SELECT * FROM pharmacies WHERE code = $1', [pharmacyCode])
+    if (pharmacyRows.length === 0) {
+      return res.status(404).json({ error: '약국 정보를 찾을 수 없어요' })
+    }
+    const pharmacy = pharmacyRows[0]
+
+    const { rows } = await pool.query(
+      `UPDATE prescriptions
+       SET pharmacy_code = $1, pharmacy_name = $2, status = 'pending', reject_reason = NULL, updated_at = now()
+       WHERE id = $3 AND user_id = $4 AND source = 'telemedicine' AND status = 'issued'
+       RETURNING id, booking_id, user_id, pharmacy_code, pharmacy_name, status, reject_reason,
+                 dosage_total_days, dosage_times_per_day, source, prescription_text, doctor_note, created_at, updated_at`,
+      [pharmacy.code, pharmacy.name, req.params.id, req.userId]
+    )
+    if (rows.length === 0) {
+      return res.status(400).json({ error: '약국에 보낼 수 있는 처방전이 아니에요' })
+    }
+    res.json({ prescription: rows[0] })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: '처방전을 전송하는 중 문제가 발생했어요' })
   }
 })
 

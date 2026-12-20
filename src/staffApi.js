@@ -41,6 +41,17 @@ export const staffApi = {
   hospitalBookings: (status) => request(`/hospital/bookings${status ? `?status=${status}` : ''}`),
   confirmBooking: (id) => request(`/hospital/bookings/${id}/confirm`, { method: 'POST' }),
   rejectBooking: (id) => request(`/hospital/bookings/${id}/reject`, { method: 'POST' }),
+  hospitalTelemedicine: () => request('/hospital/telemedicine'),
+  saveHospitalTelemedicine: (available) =>
+    request('/hospital/telemedicine', { method: 'POST', body: { available } }),
+  issuePrescription: (bookingId, payload) =>
+    request(`/hospital/bookings/${bookingId}/prescription`, { method: 'POST', body: payload }),
+  videoRoom: (room) => request(`/telemedicine/rooms/${room}`),
+  videoJoin: (room) => request(`/telemedicine/rooms/${room}/join`, { method: 'POST' }),
+  videoSignal: (room, type, payload) =>
+    request(`/telemedicine/rooms/${room}/signal`, { method: 'POST', body: { type, payload } }),
+  videoSignals: (room, since) => request(`/telemedicine/rooms/${room}/signals?since=${since || 0}`),
+  videoEnd: (room) => request(`/telemedicine/rooms/${room}/end`, { method: 'POST' }),
   hospitalSchedule: () => request('/hospital/schedule'),
   saveHospitalSchedule: (disabledLabels) =>
     request('/hospital/schedule', { method: 'POST', body: { disabledLabels } }),

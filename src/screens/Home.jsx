@@ -5,13 +5,14 @@ import HospitalMap from '../components/HospitalMap.jsx'
 const QUICK_DEPTS = ['내과', '소아청소년과', '피부과', '정형외과', '이비인후과', '치과']
 const RELATIONSHIP_OPTIONS = ['자녀', '배우자', '부모님', '형제자매', '기타']
 
-export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogout }) {
+export default function Home({ user, booking, onBookingChange, onGotoOCR, onGotoVideo, onGotoStatus, onLogout, telemedicineMode = false }) {
   const [loadingBooking, setLoadingBooking] = useState(true)
   const [showReferral, setShowReferral] = useState(false)
   const [toast, setToast] = useState('')
 
   const [query, setQuery] = useState('')
   const [dept, setDept] = useState('')
+  const [telemedicineOnly, setTelemedicineOnly] = useState(telemedicineMode) // 비대면 진료 탭에서는 처음부터 비대면 가능 병원만 보여요
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
   const debounceRef = useRef(null)
@@ -28,6 +29,9 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [bookingSlot, setBookingSlot] = useState(null)
   const [pickerRating, setPickerRating] = useState(null) // { averageRating, count } | null
+  const [pickerTelemedicine, setPickerTelemedicine] = useState(false) // 이 병원이 비대면 진료를 제공하는지
+  const [visitType, setVisitType] = useState('in_person') // in_person | video
+  const [telemedicineConsent, setTelemedicineConsent] = useState(false)
 
   // 예약 대상(가족 구성원) 선택
   const [members, setMembers] = useState([])
@@ -46,6 +50,17 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // 비대면 진료 탭: 들어오면 내 위치를 한 번 확인해서 가까운 비대면 병원부터 보여줘요 (거부하면 이름순)
+  useEffect(() => {
+    if (!telemedicineMode || !navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setMyLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {},
+      { timeout: 6000 }
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // 병원이 아직 확인 중(pending)이면 몇 초마다 상태를 다시 확인해서 확정/거절이 되면 바로 반영
   useEffect(() => {
     if (booking?.status !== 'pending') return
@@ -57,7 +72,7 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
   }, [booking?.status])
 
   useEffect(() => {
-    if (query.trim().length < 2 && !dept && !myLocation) {
+    if (query.trim().length < 2 && !dept && !myLocation && !telemedicineOnly) {
       setResults([])
       return
     }
@@ -65,7 +80,11 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(async () => {
       try {
-        const extra = { ...(dept ? { dept } : {}), ...(myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : {}) }
+        const extra = {
+          ...(dept ? { dept } : {}),
+          ...(telemedicineOnly ? { telemedicineOnly: 'true' } : {}),
+          ...(myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : {})
+        }
         const data = await api.searchHospitals(query.trim(), extra)
         setResults(data.hospitals)
       } catch (err) {
@@ -75,7 +94,7 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
       }
     }, 350)
     return () => clearTimeout(debounceRef.current)
-  }, [query, dept, myLocation])
+  }, [query, dept, myLocation, telemedicineOnly])
 
   async function handleCancelBooking(bookingId) {
     setCancelling(true)
@@ -134,6 +153,9 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
   async function openPicker(hospitalCode, hospitalName) {
     setPicker({ code: hospitalCode, name: hospitalName })
     setShowAddMember(false)
+    setVisitType(telemedicineMode ? 'video' : 'in_person')
+    setTelemedicineConsent(false)
+    setPickerTelemedicine(false)
     setLoadingSlots(true)
     setPickerRating(null)
     await loadMembers()
@@ -141,6 +163,7 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
     try {
       const data = await api.hospitalSlots(hospitalCode)
       setSlotDays(data.days)
+      setPickerTelemedicine(Boolean(data.hospital?.telemedicine_available))
     } catch (err) {
       showToast(err.message)
       setSlotDays([])
@@ -170,9 +193,16 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
       showToast('예약할 가족 구성원을 먼저 선택해주세요')
       return
     }
+    if (visitType === 'video' && !telemedicineConsent) {
+      showToast('비대면 진료 안내에 동의해주세요')
+      return
+    }
     setBookingSlot(label)
     try {
-      const data = await api.createBooking(picker.code, label, selectedMemberId)
+      const data = await api.createBooking(
+        picker.code, label, selectedMemberId,
+        visitType === 'video' ? { visitType: 'video', telemedicineConsent: true } : {}
+      )
       onBookingChange(data.booking)
       showToast(`${data.booking.patient_name} · ${label} 예약 완료`)
       closePicker()
@@ -211,6 +241,11 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
               onAddMember={handleAddMember}
               onBack={closePicker}
               onPick={handlePickSlot}
+              telemedicine={pickerTelemedicine}
+              visitType={visitType}
+              onVisitType={setVisitType}
+              consent={telemedicineConsent}
+              onConsent={setTelemedicineConsent}
             />
           ) : (
             <>
@@ -231,19 +266,34 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
                 </div>
               ) : booking && booking.status === 'confirmed' ? (
                 <div className="hero-card done">
-                  <div className="hero-eyebrow">✓ 병원이 예약을 확정했어요</div>
+                  <div className="hero-eyebrow">✓ 병원이 예약을 확정했어요{booking.visit_type === 'video' && ' · 📹 비대면 진료'}</div>
                   <div className="hero-title">
                     {booking.hospital_name}
                     {booking.patient_name && <> · <b>{booking.patient_name}</b> 님</>}
                     <br /><b>{booking.appointment_label}</b>, 예약번호 {booking.booking_code}
                   </div>
                   <div className="hero-row">
-                    <div className="info">
-                      <p>{booking.address || '진료 후 처방전을 받으면'}</p>
-                      <span>바로 약국으로 전송할 수 있어요</span>
-                    </div>
+                    {booking.visit_type === 'video' ? (
+                      <div className="info">
+                        <p>영상으로 진료받아요</p>
+                        <span>예약 시간에 맞춰 아래 버튼으로 입장해주세요</span>
+                      </div>
+                    ) : (
+                      <div className="info">
+                        <p>{booking.address || '진료 후 처방전을 받으면'}</p>
+                        <span>바로 약국으로 전송할 수 있어요</span>
+                      </div>
+                    )}
                   </div>
-                  <button className="btn-rebook" onClick={onGotoOCR}>처방전 촬영하러 가기</button>
+                  {booking.visit_type === 'video' ? (
+                    <>
+                      <button className="btn-rebook" onClick={onGotoVideo}>📹 영상 진료 입장하기</button>
+                      <div style={{ height: 8 }}></div>
+                      <button className="btn-rebook secondary" onClick={onGotoStatus}>💊 처방전 확인 · 약국에 보내기</button>
+                    </>
+                  ) : (
+                    <button className="btn-rebook" onClick={onGotoOCR}>처방전 촬영하러 가기</button>
+                  )}
                   <div style={{ height: 10 }}></div>
                   <button
                     type="button"
@@ -270,7 +320,7 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
                 </div>
               ) : booking && booking.status === 'pending' ? (
                 <div className="hero-card pending">
-                  <div className="hero-eyebrow">⏳ 병원에서 확인하고 있어요</div>
+                  <div className="hero-eyebrow">⏳ 병원에서 확인하고 있어요{booking.visit_type === 'video' && ' · 📹 비대면 진료'}</div>
                   <div className="hero-title">
                     {booking.hospital_name}
                     {booking.patient_name && <> · <b>{booking.patient_name}</b> 님</>}
@@ -316,9 +366,16 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
 
               {showReferral && <ReferralCard />}
 
+              {telemedicineMode && (
+                <div className="tm-banner">
+                  <b>📹 비대면(영상) 진료</b>
+                  <span>집에서 영상통화로 진료받고, 처방전을 가까운 약국에 바로 보내요. 비대면 진료를 제공하는 병원만 보여요.</span>
+                </div>
+              )}
+
               <SymptomChecker onPickDepartment={(name) => { setDept(name); setQuery('') }} />
 
-              <div className="section-label">병원 검색</div>
+              <div className="section-label">{telemedicineMode ? '비대면 진료 병원 검색' : '병원 검색'}</div>
               <input
                 className="input-field search-field"
                 type="text"
@@ -338,6 +395,15 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
                   </button>
                 ))}
               </div>
+
+              {!telemedicineMode && <label className="tm-filter">
+                <input
+                  type="checkbox"
+                  checked={telemedicineOnly}
+                  onChange={(e) => setTelemedicineOnly(e.target.checked)}
+                />
+                📹 비대면(영상) 진료 가능한 병원만 보기
+              </label>}
 
               <button className="near-me-btn" onClick={handleFindNearMe} disabled={locating}>
                 {locating ? '위치 확인 중...' : '📍 내 근처 병원 찾기'}
@@ -378,7 +444,7 @@ export default function Home({ user, booking, onBookingChange, onGotoOCR, onLogo
                 <div className="other-card" key={h.code} onClick={() => openPicker(h.code, h.name)}>
                   <div className="other-ico">{h.name.slice(0, 1)}</div>
                   <div className="txt">
-                    <p>{h.name}</p>
+                    <p>{h.name}{h.telemedicine_available && <span className="tm-badge">📹 비대면</span>}</p>
                     <span>
                       {h.type} · {h.sido} {h.sigungu}
                       {h.distance_km != null ? ` · ${h.distance_km.toFixed(1)}km` : ''}
@@ -401,7 +467,8 @@ function SlotPicker({
   picker, rating, slotDays, loading, bookingSlot,
   members, selectedMemberId, onSelectMember,
   showAddMember, onToggleAddMember, onAddMember,
-  onBack, onPick
+  onBack, onPick,
+  telemedicine, visitType, onVisitType, consent, onConsent
 }) {
   const [newName, setNewName] = useState('')
   const [newRelationship, setNewRelationship] = useState(RELATIONSHIP_OPTIONS[0])
@@ -471,6 +538,32 @@ function SlotPicker({
           />
           <button className="btn-oauth btn-primary" type="submit">추가하기</button>
         </form>
+      )}
+
+      {telemedicine && (
+        <>
+          <div className="section-label" style={{ marginTop: 16 }}>진료 방식</div>
+          <div className="tm-visit-toggle">
+            <button type="button" className={visitType === 'in_person' ? 'active' : ''} onClick={() => onVisitType('in_person')}>
+              🏥 병원 방문
+            </button>
+            <button type="button" className={visitType === 'video' ? 'active' : ''} onClick={() => onVisitType('video')}>
+              📹 비대면(영상)
+            </button>
+          </div>
+          {visitType === 'video' && (
+            <div className="tm-consent">
+              <p>
+                비대면 진료는 대면 진료를 보완하는 방식이에요. 의사가 대면 진료가 필요하다고 판단하면 병원 방문을 안내할 수 있고,
+                마약류 의약품은 처방받을 수 없어요. 휴대폰 카메라와 마이크를 사용하니 조용하고 밝은 곳에서 접속해주세요.
+              </p>
+              <label>
+                <input type="checkbox" checked={consent} onChange={(e) => onConsent(e.target.checked)} />
+                위 안내를 확인했고 비대면 진료에 동의해요
+              </label>
+            </div>
+          )}
+        </>
       )}
 
       <div className="section-label" style={{ marginTop: 16 }}>예약 가능 시간</div>

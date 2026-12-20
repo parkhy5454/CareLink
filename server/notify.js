@@ -15,7 +15,8 @@ const EVENT_TITLES = {
   booking_rejected: '예약이 거절됐어요',
   prescription_accepted: '약국이 처방전을 수락했어요',
   prescription_rejected: '약국이 처방전을 거절했어요',
-  prescription_ready: '조제가 완료됐어요'
+  prescription_ready: '조제가 완료됐어요',
+  prescription_issued: '비대면 진료 처방전이 발급됐어요'
 }
 
 function isConfigured() {

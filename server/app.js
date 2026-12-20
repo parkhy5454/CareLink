@@ -18,6 +18,7 @@ import adminDashboardRouter from './adminDashboard.js'
 import reviewsRouter from './reviews.js'
 import facilityApplicationsRouter from './facilityApplications.js'
 import pushRouter from './push.js'
+import { roomRouter, hospitalTelemedicineRouter } from './telemedicine.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -56,9 +57,11 @@ export function createApp() {
   app.use('/api', reviewsRouter) // /api/hospitals/:code/reviews, /api/pharmacies/:code/reviews
   app.use('/api/facility-applications', facilityApplicationsRouter) // 병원/약국 자체 입점 신청
   app.use('/api/push', pushRouter) // /api/push/vapid-public-key, subscribe, unsubscribe
+  app.use('/api/telemedicine', roomRouter) // 비대면 진료 영상통화방 (환자/병원 공용)
 
   // 병원/약국 담당자용
   app.use('/api/auth', staffAuthRouter) // /api/auth/staff/login, /api/auth/staff/me
+  app.use('/api/hospital', hospitalTelemedicineRouter) // /api/hospital/telemedicine, /api/hospital/bookings/:id/prescription
   app.use('/api/hospital', hospitalDashboardRouter) // /api/hospital/bookings, .../:id/confirm|reject, /api/hospital/schedule
   app.use('/api/pharmacy', pharmacyDashboardRouter) // /api/pharmacy/prescriptions, .../:id/accept|reject|ready
   app.use('/api/admin', adminDashboardRouter) // /api/admin/stats, staff-accounts, bookings, prescriptions, notifications, applications

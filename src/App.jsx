@@ -4,6 +4,7 @@ import Home from './screens/Home.jsx'
 import MyInfo from './screens/MyInfo.jsx'
 import PrescriptionOCR from './screens/PrescriptionOCR.jsx'
 import PharmacyStatus from './screens/PharmacyStatus.jsx'
+import VideoVisit from './screens/VideoVisit.jsx'
 import TabBar from './components/TabBar.jsx'
 import { api, getToken, setToken, clearToken } from './api.js'
 
@@ -18,7 +19,7 @@ const OAUTH_ERROR_MESSAGES = {
 
 // 3단계: 전화번호/이메일/구글/카카오/네이버 로그인 + 실제 병원·약국 데이터 연동
 export default function App() {
-  const [screen, setScreen] = useState('loading') // loading | onboarding | home | myinfo | ocr | status
+  const [screen, setScreen] = useState('loading') // loading | onboarding | home | telemedicine | myinfo | ocr | status | video
   const [user, setUser] = useState(null)
   const [booking, setBooking] = useState(null)
   const [authNotice, setAuthNotice] = useState('')
@@ -76,11 +77,26 @@ export default function App() {
             booking={booking}
             onBookingChange={setBooking}
             onGotoOCR={() => setScreen('ocr')}
+            onGotoVideo={() => setScreen('video')}
+            onGotoStatus={() => setScreen('status')}
+            onLogout={handleLogout}
+          />
+        )}
+        {screen === 'telemedicine' && (
+          <Home
+            key="telemedicine"
+            telemedicineMode
+            user={user}
+            booking={booking}
+            onBookingChange={setBooking}
+            onGotoOCR={() => setScreen('ocr')}
+            onGotoVideo={() => setScreen('video')}
+            onGotoStatus={() => setScreen('status')}
             onLogout={handleLogout}
           />
         )}
         {screen === 'myinfo' && <MyInfo user={user} onLoggedOut={handleLogout} />}
-        {(screen === 'home' || screen === 'myinfo') && (
+        {(screen === 'home' || screen === 'telemedicine' || screen === 'myinfo') && (
           <TabBar active={screen} onChange={setScreen} />
         )}
         {screen === 'ocr' && (
@@ -91,6 +107,9 @@ export default function App() {
           />
         )}
         {screen === 'status' && <PharmacyStatus onHome={() => setScreen('home')} />}
+        {screen === 'video' && booking?.video_room && (
+          <VideoVisit booking={booking} onClose={() => setScreen('home')} />
+        )}
       </div>
     </div>
   )

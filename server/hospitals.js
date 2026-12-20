@@ -17,6 +17,7 @@ router.get('/hospitals/search', async (req, res) => {
     const q = String(req.query.q || '').trim()
     const sido = String(req.query.sido || '').trim()
     const dept = String(req.query.dept || '').trim()
+    const telemedicineOnly = req.query.telemedicineOnly === 'true'
     const limit = Math.min(parseInt(req.query.limit) || 20, 50)
     const coords = parseLatLng(req)
 
@@ -33,6 +34,9 @@ router.get('/hospitals/search', async (req, res) => {
     }
     if (coords) {
       conditions.push('h.lat IS NOT NULL AND h.lng IS NOT NULL')
+    }
+    if (telemedicineOnly) {
+      conditions.push('h.telemedicine_available = true')
     }
 
     let joinClause = ''
@@ -63,7 +67,7 @@ router.get('/hospitals/search', async (req, res) => {
     params.push(limit)
 
     const { rows } = await pool.query(
-      `SELECT DISTINCT h.code, h.name, h.type, h.sido, h.sigungu, h.address, h.phone, h.lat, h.lng, ${distanceSelect}
+      `SELECT DISTINCT h.code, h.name, h.type, h.sido, h.sigungu, h.address, h.phone, h.lat, h.lng, h.telemedicine_available, ${distanceSelect}
        FROM hospitals h
        ${joinClause}
        ${whereClause}
@@ -81,7 +85,7 @@ router.get('/hospitals/search', async (req, res) => {
 
 router.get('/hospitals/:code/slots', async (req, res) => {
   try {
-    const { rows: hospitalRows } = await pool.query('SELECT code, name FROM hospitals WHERE code = $1', [req.params.code])
+    const { rows: hospitalRows } = await pool.query('SELECT code, name, telemedicine_available FROM hospitals WHERE code = $1', [req.params.code])
     if (hospitalRows.length === 0) {
       return res.status(404).json({ error: '병원을 찾을 수 없어요' })
     }

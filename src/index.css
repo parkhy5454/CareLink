@@ -579,3 +579,85 @@ html, body{overflow-x:hidden;}
   background:var(--ink); color:#fff; font-size:14.5px; font-weight:700; cursor:pointer;
 }
 .btn-restart:active{transform:scale(0.98);}
+
+/* ---------- 비대면(영상) 진료 ---------- */
+.tm-badge{
+  display:inline-block; margin-left:6px; padding:2px 7px; border-radius:999px;
+  background:#E4EFFF; color:var(--blue-dark); font-size:11px; font-weight:700; vertical-align:middle;
+}
+.other-card .txt p .tm-badge{display:inline-block; color:var(--blue-dark); font-size:11px;}
+.tm-filter{
+  display:flex; align-items:center; gap:8px; margin:10px 0 4px; font-size:13.5px; font-weight:600; color:var(--ink); cursor:pointer;
+}
+.tm-filter input{width:18px; height:18px; accent-color:var(--blue);}
+.btn-rebook.secondary{background:rgba(255,255,255,0.22); color:#fff; border:1px solid rgba(255,255,255,0.55);}
+.hero-card.done .btn-rebook.secondary{color:#fff;}
+
+.tm-visit-toggle{display:flex; gap:8px; margin:6px 0 10px;}
+.tm-visit-toggle button{
+  flex:1; padding:12px 8px; border-radius:12px; border:1.5px solid var(--line); background:#fff;
+  font-size:14px; font-weight:700; color:var(--sub); cursor:pointer;
+}
+.tm-visit-toggle button.active{border-color:var(--blue); color:var(--blue); background:#F1F6FF;}
+.tm-consent{background:#F7F8FA; border-radius:12px; padding:12px; margin-bottom:6px; font-size:12.5px; color:var(--sub); line-height:1.55;}
+.tm-consent p{margin:0 0 8px;}
+.tm-consent label{display:flex; gap:8px; align-items:flex-start; color:var(--ink); font-weight:600; cursor:pointer;}
+.tm-consent input{width:18px; height:18px; margin-top:1px; accent-color:var(--blue); flex:none;}
+
+/* 영상통화 화면 (환자: 앱 화면 전체, 병원: 대시보드 위 전체 화면) */
+.tm-call{position:absolute; inset:0; z-index:60; background:#0E1116; color:#fff; overflow:hidden; display:flex; flex-direction:column;}
+.tm-fixed{position:fixed; inset:0; z-index:200; background:#0E1116;}
+.tm-fixed .tm-call{position:absolute;}
+.tm-remote{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#0E1116;}
+.tm-local{
+  position:absolute; top:max(60px, calc(env(safe-area-inset-top) + 48px)); right:12px; width:96px; height:128px;
+  object-fit:cover; border-radius:14px; border:2px solid rgba(255,255,255,0.7); background:#222; transform:scaleX(-1); z-index:3;
+}
+.tm-local.off{opacity:0.25;}
+.tm-top{
+  position:relative; z-index:3; display:flex; justify-content:space-between; align-items:center;
+  padding:max(14px, env(safe-area-inset-top)) 16px 10px; background:linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0));
+}
+.tm-top-name{font-size:16px; font-weight:800;}
+.tm-top-time{font-size:13px; font-weight:700; background:rgba(0,0,0,0.45); padding:3px 9px; border-radius:999px;}
+.tm-center{
+  position:relative; z-index:2; margin:auto; padding:0 28px; text-align:center; font-size:14px; line-height:1.6; color:#D5D9E0;
+}
+.tm-center p{margin:4px 0;}
+.tm-center-big{font-size:18px; font-weight:800; color:#fff;}
+.tm-error{color:#FFB4B4;}
+.tm-hint{font-size:12.5px; color:#AEB4BF;}
+.tm-controls{
+  position:relative; z-index:3; display:flex; flex-wrap:wrap; justify-content:center; gap:8px;
+  padding:14px 12px max(18px, env(safe-area-inset-bottom)); background:linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.65));
+  margin-top:auto;
+}
+.tm-btn{
+  border:none; border-radius:999px; padding:12px 16px; font-size:13.5px; font-weight:700; color:#fff;
+  background:rgba(255,255,255,0.22); cursor:pointer;
+}
+.tm-btn.off{background:rgba(255,255,255,0.08); color:#AEB4BF;}
+.tm-btn.danger{background:var(--danger);}
+
+/* 처방 내용 박스 (환자 화면/약국 화면 공용) */
+.tm-rx-box{background:#F4F8FF; border:1px solid #D8E6FF; border-radius:14px; padding:12px 14px; margin:0 0 12px;}
+.tm-rx-title{font-size:13px; font-weight:800; color:var(--blue-dark); margin-bottom:6px;}
+.tm-rx-text{margin:0; white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:14px; line-height:1.6; color:var(--ink);}
+.tm-rx-meta{margin:6px 0 0; font-size:12.5px; color:var(--sub);}
+
+/* 병원 처방전 작성 창 */
+.tm-modal-back{position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:150; padding:16px;}
+.tm-modal{background:#fff; border-radius:16px; padding:18px; width:100%; max-width:440px; max-height:92vh; overflow:auto;}
+.tm-modal h3{margin:0 0 6px; font-size:16px;}
+.tm-field{display:block; margin-top:12px; font-size:13px; font-weight:700; color:var(--ink);}
+.tm-field textarea, .tm-field input{
+  display:block; width:100%; margin-top:6px; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px;
+  font-size:15px; font-family:inherit;
+}
+.tm-field-row{display:flex; gap:10px;}
+.tm-field-row .tm-field{flex:1;}
+.tm-banner{
+  display:flex; flex-direction:column; gap:4px; margin:0 0 12px; padding:12px 14px; border-radius:14px;
+  background:#F1F6FF; border:1px solid #D8E6FF; font-size:12.5px; color:var(--sub); line-height:1.5;
+}
+.tm-banner b{font-size:14px; color:var(--blue-dark);}

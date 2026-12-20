@@ -19,7 +19,8 @@ router.get('/bookings', requireHospitalStaff, async (req, res) => {
     }
 
     const { rows } = await pool.query(
-      `SELECT b.*, u.name AS account_name, u.phone AS patient_phone, u.email AS patient_email
+      `SELECT b.*, u.name AS account_name, u.phone AS patient_phone, u.email AS patient_email,
+              (SELECT p.id FROM prescriptions p WHERE p.booking_id = b.id AND p.source = 'telemedicine' LIMIT 1) AS telemedicine_prescription_id
        FROM bookings b
        JOIN users u ON u.id = b.user_id
        ${where}

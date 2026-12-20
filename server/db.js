@@ -298,4 +298,31 @@ export async function initDb() {
     );
   `)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_medication_reminders_due ON medication_reminders (sent, scheduled_at);`)
+
+  // ── 비대면(영상) 진료 ──
+  // 병원이 비대면 진료 제공 여부를 켜고 끌 수 있어요
+  await pool.query(`ALTER TABLE hospitals ADD COLUMN IF NOT EXISTS telemedicine_available BOOLEAN NOT NULL DEFAULT false;`)
+  // 예약 종류: in_person(방문) | video(비대면). video_room은 영상통화 방 이름(추측 불가능한 랜덤 값)
+  await pool.query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS visit_type TEXT NOT NULL DEFAULT 'in_person';`)
+  await pool.query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS video_room TEXT;`)
+  await pool.query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS video_started_at TIMESTAMP;`)
+  await pool.query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS video_ended_at TIMESTAMP;`)
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_video_room ON bookings (video_room) WHERE video_room IS NOT NULL;`)
+  // 의사가 비대면 진료 후 앱에서 직접 발급한 처방전 (source = 'telemedicine'), 사진 처방전은 'photo'
+  // 발급 직후에는 약국이 정해지지 않아 status = 'issued'이고, 환자가 약국을 고르면 'pending'으로 바뀝니다.
+  await pool.query(`ALTER TABLE prescriptions ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'photo';`)
+  await pool.query(`ALTER TABLE prescriptions ADD COLUMN IF NOT EXISTS prescription_text TEXT;`)
+  await pool.query(`ALTER TABLE prescriptions ADD COLUMN IF NOT EXISTS doctor_note TEXT;`)
+  // 영상통화 연결(WebRTC) 정보를 주고받는 메시지함. 영상 자체는 이 서버를 거치지 않고 두 사람의 기기끼리 직접 연결돼요.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS video_signals (
+      id SERIAL PRIMARY KEY,
+      room TEXT NOT NULL,
+      sender TEXT NOT NULL CHECK (sender IN ('patient', 'hospital')),
+      type TEXT NOT NULL,
+      payload TEXT,
+      created_at TIMESTAMP NOT NULL DEFAULT now()
+    );
+  `)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_video_signals_room ON video_signals (room, id);`)
 }
